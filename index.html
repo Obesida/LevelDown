@@ -1,0 +1,1838 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LevelDown — Haz de tu pereza una misión</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-base: #0d0a00;
+    --bg-card: #141008;
+    --bg-card2: #1a1510;
+    --bg-hover: #221c12;
+    --border: #2e2416;
+    --border-bright: #3d3020;
+    --accent: #ff6b00;
+    --accent2: #c084fc;
+    --accent3: #facc15;
+    --accent4: #f87171;
+    --np-bar: linear-gradient(90deg, #ff6b00, #c084fc);
+    --glow-orange: 0 0 20px rgba(255,107,0,0.3);
+    --glow-purple: 0 0 20px rgba(192,132,252,0.25);
+    --radius: 12px;
+    --radius-sm: 8px;
+    --text-primary: #f0e8d8;
+    --text-secondary: #a89070;
+    --text-muted: #5a4a30;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg-base);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 55% 35% at 10% 5%, rgba(255,107,0,0.06) 0%, transparent 60%),
+      radial-gradient(ellipse 45% 40% at 90% 95%, rgba(192,132,252,0.05) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── HEADER ── */
+  header {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(13,10,0,0.94);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 58px;
+    gap: 12px;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 26px;
+    letter-spacing: 3px;
+    background: linear-gradient(90deg, #ff6b00, #c084fc);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    flex-shrink: 0;
+  }
+
+  nav { display: flex; gap: 3px; flex-wrap: wrap; }
+
+  nav button {
+    background: none;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  nav button:hover { color: var(--text-primary); background: var(--bg-hover); border-color: var(--border-bright); }
+  nav button.active { color: var(--accent); background: rgba(255,107,0,0.1); border-color: rgba(255,107,0,0.35); }
+
+  .np-counter {
+    display: flex; align-items: center; gap: 6px;
+    background: rgba(255,107,0,0.1);
+    border: 1px solid rgba(255,107,0,0.3);
+    padding: 5px 12px; border-radius: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; font-weight: 600;
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* ── LAYOUT ── */
+  main {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 24px 16px 60px;
+    position: relative; z-index: 1;
+  }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ── CARDS ── */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 14px;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: var(--border-bright); }
+
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .card-title .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    flex-shrink: 0;
+  }
+
+  /* ── PLAYER CARD ── */
+  .player-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 14px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .avatar-wrap { position: relative; width: 84px; height: 84px; }
+
+  .avatar {
+    width: 84px; height: 84px; border-radius: 16px;
+    background: linear-gradient(135deg, #1a1510, #2e2416);
+    border: 2px solid var(--border-bright);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px; cursor: pointer;
+    transition: border-color 0.2s;
+  }
+  .avatar:hover { border-color: var(--accent); }
+
+  .level-badge {
+    position: absolute; bottom: -6px; right: -6px;
+    background: var(--accent);
+    color: #000;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px; letter-spacing: 1px;
+    padding: 2px 7px; border-radius: 6px;
+    border: 2px solid var(--bg-base);
+  }
+
+  .player-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; letter-spacing: 2px;
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 2px;
+  }
+
+  .name-edit-btn {
+    background: none; border: none; color: var(--text-muted);
+    cursor: pointer; font-size: 14px;
+    transition: color 0.2s;
+  }
+  .name-edit-btn:hover { color: var(--accent); }
+
+  .player-title {
+    font-size: 11px; font-weight: 800;
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .np-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 7px;
+  }
+
+  .np-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 14px; letter-spacing: 1px;
+    color: var(--text-secondary);
+  }
+
+  .np-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px; color: var(--accent);
+  }
+
+  .np-bar-bg {
+    width: 100%; height: 10px;
+    background: var(--bg-hover);
+    border-radius: 5px; overflow: hidden;
+    margin-bottom: 14px;
+    position: relative;
+  }
+
+  /* bar fills RIGHT to LEFT — going DOWN */
+  .np-bar-fill {
+    height: 100%;
+    background: var(--np-bar);
+    border-radius: 5px;
+    transition: width 0.8s cubic-bezier(0.25,0.46,0.45,0.94);
+    position: absolute; right: 0; top: 0;
+  }
+
+  .np-bar-fill::after {
+    content: '';
+    position: absolute; top: 0; left: 0;
+    width: 20px; height: 100%;
+    background: rgba(255,255,255,0.25);
+    filter: blur(4px);
+    border-radius: 5px;
+  }
+
+  /* ── SKILLS GRID ── */
+  .skill-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px; margin-top: 10px;
+  }
+
+  .skill-item {
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px; text-align: center;
+  }
+
+  .skill-name { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; font-weight: 800; }
+  .skill-bar-bg { width: 100%; height: 4px; background: var(--bg-hover); border-radius: 2px; overflow: hidden; }
+  .skill-bar-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+  .skill-np { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--text-secondary); margin-top: 3px; }
+
+  /* ── INPUTS ── */
+  input[type="text"], input[type="date"], input[type="number"], select, textarea {
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    color: var(--text-primary);
+    font-family: 'Nunito', sans-serif;
+    font-size: 13px; font-weight: 600;
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  input:focus, select:focus { border-color: var(--accent); }
+  input::placeholder { color: var(--text-muted); }
+  select option { background: var(--bg-card2); }
+
+  /* ── BUTTONS ── */
+  .btn {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 16px; letter-spacing: 1.5px;
+    padding: 9px 18px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .btn:hover { filter: brightness(1.15); box-shadow: var(--glow-orange); transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: var(--bg-card2);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); border-color: var(--border-bright); box-shadow: none; transform: none; filter: none; }
+
+  .btn-purple {
+    background: var(--accent2);
+    color: #000;
+  }
+
+  .btn-yellow {
+    background: var(--accent3);
+    color: #000;
+  }
+
+  .btn-danger {
+    background: rgba(248,113,113,0.12);
+    color: var(--accent4);
+    border: 1px solid rgba(248,113,113,0.3);
+  }
+  .btn-danger:hover { background: rgba(248,113,113,0.22); box-shadow: none; transform: none; filter: none; }
+
+  /* ── TASK / HABIT ITEMS ── */
+  .item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 14px;
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+    transition: all 0.2s;
+    animation: popIn 0.2s ease;
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .item:hover { border-color: var(--border-bright); background: var(--bg-hover); }
+
+  .item-text { flex: 1; font-size: 14px; font-weight: 600; }
+  .item-text.done { text-decoration: line-through; color: var(--text-muted); }
+  .item-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px; font-weight: 600;
+    padding: 2px 7px; border-radius: 4px;
+    letter-spacing: 0.3px; text-transform: uppercase;
+  }
+
+  .badge-np { background: rgba(255,107,0,0.12); color: var(--accent); border: 1px solid rgba(255,107,0,0.3); }
+  .badge-cat { background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border); }
+  .badge-easy { background: rgba(192,132,252,0.12); color: var(--accent2); border: 1px solid rgba(192,132,252,0.25); }
+  .badge-mid { background: rgba(250,204,21,0.1); color: var(--accent3); border: 1px solid rgba(250,204,21,0.25); }
+  .badge-hard { background: rgba(248,113,113,0.12); color: var(--accent4); border: 1px solid rgba(248,113,113,0.3); }
+
+  .check-box {
+    width: 20px; height: 20px;
+    border: 2px solid var(--border-bright);
+    border-radius: 4px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.2s; background: transparent;
+  }
+
+  /* Completing a task = BAD. Red warning check */
+  .check-box:hover { border-color: var(--accent4); background: rgba(248,113,113,0.1); }
+  .check-box.checked { background: var(--accent4); border-color: var(--accent4); }
+  .check-box.checked::after { content: '✓'; color: #fff; font-size: 11px; font-weight: 900; }
+
+  .del-btn {
+    background: none; border: none;
+    color: var(--text-muted); cursor: pointer;
+    font-size: 13px; padding: 2px 5px;
+    border-radius: 4px; transition: all 0.15s;
+  }
+  .del-btn:hover { color: var(--accent4); background: rgba(248,113,113,0.1); }
+
+  .streak-badge {
+    display: flex; align-items: center; gap: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; color: var(--accent);
+    background: rgba(255,107,0,0.1);
+    padding: 3px 8px; border-radius: 20px;
+    border: 1px solid rgba(255,107,0,0.25);
+    white-space: nowrap;
+  }
+
+  .habit-btn {
+    margin-left: auto;
+    background: none; border: 1px solid var(--border-bright);
+    color: var(--text-secondary);
+    font-family: 'Nunito', sans-serif;
+    font-size: 12px; font-weight: 700;
+    padding: 5px 12px; border-radius: 6px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .habit-btn:hover { border-color: var(--accent); color: var(--accent); background: rgba(255,107,0,0.08); }
+  .habit-btn.done-today { border-color: var(--accent); color: var(--accent); background: rgba(255,107,0,0.1); }
+
+  /* ── STATS ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px; margin-bottom: 14px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px; text-align: center;
+    transition: all 0.2s;
+  }
+  .stat-card:hover { border-color: var(--border-bright); transform: translateY(-2px); }
+
+  .stat-icon { font-size: 22px; margin-bottom: 6px; }
+
+  .stat-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px; letter-spacing: 1px;
+    color: var(--text-primary);
+    line-height: 1; margin-bottom: 4px;
+  }
+
+  .stat-label {
+    font-size: 10px; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.8px;
+    font-weight: 800;
+  }
+
+  .activity-grid {
+    display: grid;
+    grid-template-columns: repeat(30, 1fr);
+    gap: 3px; margin-top: 10px;
+  }
+
+  .activity-day {
+    width: 100%; aspect-ratio: 1;
+    border-radius: 2px;
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    transition: background 0.2s;
+    position: relative; cursor: default;
+  }
+
+  /* In LevelDown, activity = laziness — orange levels */
+  .activity-day.level-1 { background: rgba(255,107,0,0.2); border-color: rgba(255,107,0,0.3); }
+  .activity-day.level-2 { background: rgba(255,107,0,0.45); border-color: rgba(255,107,0,0.5); }
+  .activity-day.level-3 { background: rgba(255,107,0,0.75); border-color: rgba(255,107,0,0.8); }
+
+  .np-cat-item { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .np-cat-label { width: 130px; font-size: 13px; color: var(--text-secondary); flex-shrink: 0; font-weight: 700; }
+  .np-cat-bar-bg { flex: 1; height: 8px; background: var(--bg-hover); border-radius: 4px; overflow: hidden; }
+  .np-cat-bar-fill { height: 100%; border-radius: 4px; transition: width 1s ease; }
+  .np-cat-value { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted); width: 80px; text-align: right; flex-shrink: 0; }
+
+  /* ── SHOP ── */
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 10px; }
+
+  .shop-item {
+    background: var(--bg-card2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 10px; text-align: center;
+    transition: all 0.2s; position: relative;
+  }
+  .shop-item:hover { border-color: var(--border-bright); transform: translateY(-2px); }
+  .shop-item.owned { border-color: rgba(250,204,21,0.4); }
+  .shop-item.equipped { border-color: var(--accent); box-shadow: var(--glow-orange); }
+
+  .shop-icon { font-size: 26px; margin-bottom: 7px; }
+  .shop-name { font-size: 12px; font-weight: 800; margin-bottom: 3px; }
+  .shop-desc { font-size: 10px; color: var(--text-muted); margin-bottom: 8px; line-height: 1.3; }
+  .shop-price { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent); display: flex; align-items: center; justify-content: center; gap: 4px; margin-bottom: 8px; }
+
+  .shop-btn {
+    width: 100%; padding: 6px 8px; border-radius: 6px; border: none;
+    font-family: 'Bebas Neue', sans-serif; font-size: 13px; letter-spacing: 1px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .shop-btn-buy { background: rgba(255,107,0,0.15); color: var(--accent); border: 1px solid rgba(255,107,0,0.35); }
+  .shop-btn-buy:hover { background: rgba(255,107,0,0.28); }
+  .shop-btn-equip { background: rgba(192,132,252,0.12); color: var(--accent2); border: 1px solid rgba(192,132,252,0.3); }
+  .shop-btn-equip:hover { background: rgba(192,132,252,0.22); }
+  .shop-btn-equipped { background: rgba(250,204,21,0.1); color: var(--accent3); border: 1px solid rgba(250,204,21,0.3); cursor: default; }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex; gap: 4px; margin-bottom: 16px;
+    border-bottom: 1px solid var(--border); padding-bottom: 0;
+  }
+  .tab-btn {
+    background: none; border: none; color: var(--text-muted);
+    font-family: 'Nunito', sans-serif; font-size: 12px; font-weight: 800;
+    padding: 8px 14px; cursor: pointer;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    transition: all 0.2s; letter-spacing: 0.5px; text-transform: uppercase;
+  }
+  .tab-btn:hover { color: var(--text-secondary); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ── EMPTY ── */
+  .empty { text-align: center; padding: 26px; color: var(--text-muted); font-size: 13px; font-weight: 700; }
+  .empty span { display: block; font-size: 28px; margin-bottom: 8px; }
+
+  /* ── TOGGLE ── */
+  .collapse-btn {
+    background: none; border: none; color: var(--text-muted);
+    font-family: 'Nunito', sans-serif; font-size: 11px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; gap: 6px;
+    padding: 6px 0; letter-spacing: 0.5px; text-transform: uppercase;
+    transition: color 0.2s; margin-top: 6px;
+  }
+  .collapse-btn:hover { color: var(--text-secondary); }
+  .collapse-btn .arr { transition: transform 0.2s; }
+  .collapse-btn.open .arr { transform: rotate(90deg); }
+
+  /* ── TOAST ── */
+  #toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    border-radius: var(--radius-sm);
+    padding: 12px 18px; font-size: 13px; font-weight: 700;
+    z-index: 1000; opacity: 0; transform: translateY(10px);
+    transition: all 0.3s; pointer-events: none;
+    max-width: 300px; line-height: 1.4;
+  }
+  #toast.show { opacity: 1; transform: translateY(0); }
+  #toast.np { border-color: rgba(255,107,0,0.5); color: var(--accent); }
+  #toast.bad { border-color: rgba(248,113,113,0.5); color: var(--accent4); }
+  #toast.level { border-color: rgba(192,132,252,0.5); color: var(--accent2); box-shadow: var(--glow-purple); }
+
+  /* ── UNLOCKS ── */
+  .unlock-item { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 6px; margin-bottom: 5px; font-weight: 700; }
+  .unlock-item.unlocked { color: var(--accent3); }
+
+  /* ── POMODORO ── */
+  .pom-circle-wrap { display: flex; align-items: center; justify-content: center; margin: 14px 0; }
+  .pom-circle { position: relative; width: 150px; height: 150px; }
+  .pom-circle svg { transform: rotate(-90deg); }
+  .pom-time { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; }
+  .pom-time-display { font-family: 'Bebas Neue', sans-serif; font-size: 34px; letter-spacing: 2px; }
+  .pom-mode { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 800; }
+  .pom-controls { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+  .pom-settings { display: flex; gap: 16px; justify-content: center; margin: 10px 0; font-size: 12px; color: var(--text-secondary); align-items: center; font-weight: 700; }
+  .pom-settings input[type="number"] { width: 52px; text-align: center; font-family: 'JetBrains Mono', monospace; padding: 5px 8px; }
+
+  /* ── SHOPPING ── */
+  .shop-list-item { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--bg-card2); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px; transition: all 0.2s; }
+  .shop-list-item:hover { border-color: var(--border-bright); }
+
+  /* ── EXAMS ── */
+  .exam-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: var(--bg-card2); border: 1px solid var(--border); border-radius: var(--radius-sm); margin-bottom: 8px; }
+  .exam-subject { font-weight: 700; font-size: 14px; flex: 1; }
+  .exam-date { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text-muted); }
+  .exam-days { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+  .exam-soon { background: rgba(248,113,113,0.12); color: var(--accent4); border: 1px solid rgba(248,113,113,0.25); }
+  .exam-ok { background: rgba(192,132,252,0.1); color: var(--accent2); border: 1px solid rgba(192,132,252,0.2); }
+
+  /* ── HOW TO EARN ── */
+  .earn-box {
+    background: var(--bg-card2); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px; margin-bottom: 14px;
+  }
+  .earn-title { font-family: 'Bebas Neue', sans-serif; font-size: 15px; letter-spacing: 1.5px; color: var(--text-secondary); margin-bottom: 10px; }
+  .earn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .earn-col-title { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; font-weight: 800; }
+  .earn-row { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); padding: 5px 0; border-bottom: 1px solid var(--border); font-weight: 700; }
+  .earn-row:last-child { border-bottom: none; }
+  .earn-amount { color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+
+  /* ── MOOD TRACKER (extra fun feature) ── */
+  .mood-grid { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .mood-btn {
+    background: var(--bg-card2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px 14px; cursor: pointer;
+    font-size: 22px; transition: all 0.2s;
+  }
+  .mood-btn:hover { border-color: var(--accent); transform: scale(1.08); }
+  .mood-btn.selected { border-color: var(--accent); background: rgba(255,107,0,0.1); box-shadow: var(--glow-orange); }
+  .mood-label { font-size: 10px; color: var(--text-muted); margin-top: 3px; font-weight: 800; letter-spacing: 0.5px; text-align: center; }
+
+  /* ── TWO COL ── */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+  @media(max-width:760px) {
+    .stats-grid { grid-template-columns: repeat(3,1fr); }
+    .two-col { grid-template-columns: 1fr; }
+    .skill-grid { grid-template-columns: repeat(2,1fr); }
+    nav button { padding: 5px 8px; font-size: 12px; }
+    .task-add-form { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+<!-- Firebase SDK -->
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-app.js";
+  import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-auth.js";
+  import { getFirestore, doc, setDoc, getDoc, collection, query, getDocs, orderBy, limit } from "https://www.gstatic.com/firebasejs/12.0.0/firebase-firestore.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDlQZLxW363T5YtYR6yS9h3qXg-AGtlFDE",
+    authDomain: "level-down-ca877.firebaseapp.com",
+    projectId: "level-down-ca877",
+    storageBucket: "level-down-ca877.firebasestorage.app",
+    messagingSenderId: "759314918040",
+    appId: "1:759314918040:web:8ea80e7c2960252c56feed"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  // Expose to global scope for non-module script
+  window._firebase = { auth, db, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile, doc, setDoc, getDoc, collection, query, getDocs, orderBy, limit };
+</script>
+</head>
+<body>
+
+<!-- Auth Overlay -->
+<div id="authOverlay" style="position:fixed;inset:0;background:rgba(13,10,0,0.97);z-index:9999;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)">
+  <div style="background:var(--bg-card);border:1px solid var(--border-bright);border-radius:16px;padding:36px;width:100%;max-width:380px;margin:16px">
+    <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;letter-spacing:3px;background:linear-gradient(90deg,#ff6b00,#c084fc);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;margin-bottom:6px">⬇ LEVELDOWN</div>
+    <div style="text-align:center;font-size:12px;color:var(--text-muted);font-weight:700;letter-spacing:1px;margin-bottom:28px">HAZ DE TU PEREZA UNA MISIÓN</div>
+
+    <div style="display:flex;gap:0;margin-bottom:24px;background:var(--bg-card2);border:1px solid var(--border);border-radius:8px;padding:3px">
+      <button id="tabLoginBtn" onclick="switchAuthTab('login')" style="flex:1;padding:8px;border:none;border-radius:6px;font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;cursor:pointer;background:var(--accent);color:#000;transition:all 0.2s">Entrar</button>
+      <button id="tabRegBtn" onclick="switchAuthTab('register')" style="flex:1;padding:8px;border:none;border-radius:6px;font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;cursor:pointer;background:transparent;color:var(--text-muted);transition:all 0.2s">Registrarse</button>
+    </div>
+
+    <div id="authLogin">
+      <input type="email" id="loginEmail" placeholder="Email" style="width:100%;margin-bottom:10px;background:var(--bg-card2);border:1px solid var(--border);color:var(--text-primary);font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;padding:11px 14px;border-radius:8px;outline:none;box-sizing:border-box">
+      <input type="password" id="loginPass" placeholder="Contraseña" style="width:100%;margin-bottom:16px;background:var(--bg-card2);border:1px solid var(--border);color:var(--text-primary);font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;padding:11px 14px;border-radius:8px;outline:none;box-sizing:border-box">
+      <button onclick="doLogin()" style="width:100%;padding:12px;background:var(--accent);color:#000;border:none;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;cursor:pointer;transition:all 0.2s">ENTRAR</button>
+    </div>
+
+    <div id="authRegister" style="display:none">
+      <input type="text" id="regName" placeholder="Nombre de vago" style="width:100%;margin-bottom:10px;background:var(--bg-card2);border:1px solid var(--border);color:var(--text-primary);font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;padding:11px 14px;border-radius:8px;outline:none;box-sizing:border-box">
+      <input type="email" id="regEmail" placeholder="Email" style="width:100%;margin-bottom:10px;background:var(--bg-card2);border:1px solid var(--border);color:var(--text-primary);font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;padding:11px 14px;border-radius:8px;outline:none;box-sizing:border-box">
+      <input type="password" id="regPass" placeholder="Contraseña (mín. 6 caracteres)" style="width:100%;margin-bottom:16px;background:var(--bg-card2);border:1px solid var(--border);color:var(--text-primary);font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;padding:11px 14px;border-radius:8px;outline:none;box-sizing:border-box">
+      <button onclick="doRegister()" style="width:100%;padding:12px;background:var(--accent2);color:#000;border:none;border-radius:8px;font-family:'Bebas Neue',sans-serif;font-size:18px;letter-spacing:2px;cursor:pointer;transition:all 0.2s">REGISTRARSE</button>
+    </div>
+
+    <div id="authError" style="margin-top:12px;font-size:12px;color:var(--accent4);font-weight:700;text-align:center;display:none"></div>
+    <div id="authLoading" style="margin-top:12px;font-size:12px;color:var(--text-muted);font-weight:700;text-align:center;display:none">⏳ Cargando...</div>
+  </div>
+</div>
+
+<header>
+  <div class="logo">⬇ LevelDown</div>
+  <nav>
+    <button class="active" onclick="showSection('inicio',this)">🛋️ Inicio</button>
+    <button onclick="showSection('habitos',this)">😴 Hábitos</button>
+    <button onclick="showSection('stats',this)">📊 Stats</button>
+    <button onclick="showSection('lista',this)">🛒 Lista</button>
+    <button onclick="showSection('tienda',this)">🛍 Bazar</button>
+    <button onclick="showSection('cuentas',this)">👥 Social</button>
+  </nav>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="np-counter">🛋️ <span id="npDisplay">0</span> NP</div>
+    <div style="display:flex;align-items:center;gap:8px;display:none" id="logoutBtn">
+      <span id="userNameHeader" style="font-size:12px;color:var(--text-muted);font-weight:700;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+      <button onclick="doLogout()" style="background:rgba(248,113,113,0.12);border:1px solid rgba(248,113,113,0.3);color:var(--accent4);font-family:'Nunito',sans-serif;font-size:11px;font-weight:800;padding:5px 10px;border-radius:6px;cursor:pointer;transition:all 0.2s">Salir</button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ══════════════ INICIO ══════════════ -->
+<div class="section active" id="section-inicio">
+
+  <!-- Player -->
+  <div class="player-card">
+    <div class="avatar-wrap">
+      <div class="avatar" id="playerAvatar">🧟</div>
+      <div class="level-badge" id="levelBadge">Lv.1</div>
+    </div>
+    <div class="player-info" style="min-width:0">
+      <div class="player-name">
+        <span id="playerName">Vago</span>
+        <button class="name-edit-btn" onclick="editName()">✏️</button>
+      </div>
+      <div class="player-title" id="playerTitle">Recién despierto</div>
+      <div class="np-row">
+        <span class="np-label">NIVEL <span id="levelNum">1</span> — BAJANDO</span>
+        <span class="np-value" id="npBarLabel">0 / 100 NP</span>
+      </div>
+      <!-- bar fills from right to left -->
+      <div class="np-bar-bg">
+        <div class="np-bar-fill" id="npBar" style="width:0%"></div>
+      </div>
+      <div class="skill-grid" id="skillGrid"></div>
+    </div>
+  </div>
+
+  <!-- Desbloqueos -->
+  <details class="card">
+    <summary style="font-family:'Bebas Neue',sans-serif;font-size:15px;letter-spacing:2px;color:var(--text-secondary);list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer">
+      <span class="dot" style="width:6px;height:6px;border-radius:50%;background:var(--accent2);box-shadow:0 0 8px var(--accent2)"></span>
+      DESBLOQUEOS DE VAGUEZA
+    </summary>
+    <div id="unlocksList" style="margin-top:12px"></div>
+  </details>
+
+  <!-- Tareas (a evitar) -->
+  <div class="card">
+    <div class="card-title">
+      <span class="dot"></span>
+      MISIONES A IGNORAR
+    </div>
+    <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:12px;letter-spacing:0.5px">
+      ⚠️ Añade tareas que DEBERÍAS hacer. Ganarás NP por cada día que las ignores. Completarlas te penaliza.
+    </div>
+
+    <div class="task-add-form" style="display:grid;grid-template-columns:1fr 160px 140px auto;gap:8px;margin-bottom:14px">
+      <input type="text" id="taskInput" placeholder="Tarea que nunca harás..." onkeydown="if(event.key==='Enter')addTask()">
+      <select id="taskDiff">
+        <option value="1">Fácil de ignorar</option>
+        <option value="2">Algo de esfuerzo</option>
+        <option value="3">Requería 2 minutos</option>
+        <option value="4">Te llamó tu madre</option>
+        <option value="5">Urgente e ignorada</option>
+      </select>
+      <select id="taskCat">
+        <option>Trabajo</option>
+        <option>Estudio</option>
+        <option>Deporte</option>
+        <option>Hogar</option>
+        <option>Social</option>
+        <option>Salud</option>
+        <option>Otros</option>
+      </select>
+      <button class="btn" onclick="addTask()">+ Añadir</button>
+    </div>
+
+    <div id="taskList"></div>
+
+    <button class="collapse-btn" id="doneToggleBtn" onclick="toggleDone()">
+      <span class="arr">▶</span>
+      <span id="doneLabel">Tareas completadas con vergüenza (0)</span>
+    </button>
+    <div id="doneList" style="display:none;margin-top:8px"></div>
+  </div>
+
+  <!-- Mood del día -->
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent3)"></span> ¿CÓMO DE VAGO ESTÁS HOY?</div>
+    <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:10px">Tu nivel de pereza de hoy. Honestidad ante todo.</div>
+    <div class="mood-grid" id="moodGrid"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════ HÁBITOS ══════════════ -->
+<div class="section" id="section-habitos">
+
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent)"></span> HÁBITOS DE PROCRASTINACIÓN</div>
+    <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:12px">
+      ✅ Márcalos cada día que los cumplas. Cuanto más constante, más NP ganas.
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 180px 140px auto;gap:8px;margin-bottom:14px">
+      <input type="text" id="habitInput" placeholder="Nuevo hábito de vago..." onkeydown="if(event.key==='Enter')addHabit()">
+      <select id="habitDiff">
+        <option value="1">Nivel Ez — el clásico</option>
+        <option value="2">Nivel Medio — algo de arte</option>
+        <option value="3">Nivel Pro — leyenda</option>
+      </select>
+      <select id="habitCat">
+        <option>Series</option>
+        <option>Redes sociales</option>
+        <option>Dormir de más/menos</option>
+        <option>Posponer</option>
+        <option>Excusas</option>
+        <option>Otros</option>
+      </select>
+      <button class="btn" onclick="addHabit()">+ Añadir</button>
+    </div>
+
+    <div id="habitList"></div>
+  </div>
+
+  <!-- Hábitos predefinidos sugeridos -->
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent2)"></span> HÁBITOS SUGERIDOS</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px" id="suggestedHabits"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════ STATS ══════════════ -->
+<div class="section" id="section-stats">
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">🛋️</div>
+      <div class="stat-value" id="statNP">0</div>
+      <div class="stat-label">NP Total</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">😴</div>
+      <div class="stat-value" id="statStreak">0</div>
+      <div class="stat-label">Racha de pereza</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⛔</div>
+      <div class="stat-value" id="statIgnored">0</div>
+      <div class="stat-label">Tareas ignoradas</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">😔</div>
+      <div class="stat-value" id="statCompleted">0</div>
+      <div class="stat-label">Vergüenzas (hechas)</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon">⏳</div>
+      <div class="stat-value" id="statHoursLost">0h</div>
+      <div class="stat-label">Horas perdidas est.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span> RACHA DE VAGUEZA — ÚLTIMOS 30 DÍAS</div>
+    <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:8px">Naranja = hábitos de vago cumplidos. Más oscuro = más perezoso ese día 🏆</div>
+    <div class="activity-grid" id="activityGrid"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent3)"></span> NP POR CATEGORÍA DE VAGUEZA</div>
+    <div id="npByCat"></div>
+  </div>
+
+  <!-- Shame board: most ignored task -->
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent4)"></span> HALL OF SHAME</div>
+    <div id="shameBoard"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════ LISTA ══════════════ -->
+<div class="section" id="section-lista">
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent3)"></span> LISTA DE LA COMPRA</div>
+    <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:12px">
+      Añade artículos. +5 NP por cada día que no vayas a comprar 🛒
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 160px auto;gap:8px;margin-bottom:14px">
+      <input type="text" id="listInput" placeholder="Artículo..." onkeydown="if(event.key==='Enter')addListItem()">
+      <select id="listCat">
+        <option>Alimentación</option>
+        <option>Limpieza</option>
+        <option>Higiene</option>
+        <option>Bebidas</option>
+        <option>Congelados</option>
+        <option>Otros</option>
+      </select>
+      <button class="btn" onclick="addListItem()">+ Añadir</button>
+    </div>
+    <div id="shoppingList"><div class="empty"><span>🛒</span>Lista vacía — clásico</div></div>
+    <div style="display:flex;gap:10px;margin-top:12px">
+      <button class="btn" style="flex:1" onclick="completeList()">✅ Hice la compra (por fin)</button>
+      <button class="btn btn-danger" style="flex:1" onclick="clearList()">🗑 Vaciar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ TIENDA ══════════════ -->
+<div class="section" id="section-tienda">
+
+  <div class="earn-box">
+    <div class="earn-title">💡 ¿CÓMO GANAR NEGAPOINTS (NP)?</div>
+    <div class="earn-grid">
+      <div>
+        <div class="earn-col-title">TAREAS IGNORADAS (por día)</div>
+        <div class="earn-row"><span>Fácil de ignorar</span><span class="earn-amount">+8 NP/día</span></div>
+        <div class="earn-row"><span>Algo de esfuerzo</span><span class="earn-amount">+15 NP/día</span></div>
+        <div class="earn-row"><span>Requería 2 min</span><span class="earn-amount">+25 NP/día</span></div>
+        <div class="earn-row"><span>Te llamó tu madre</span><span class="earn-amount">+40 NP/día</span></div>
+        <div class="earn-row"><span>Urgente e ignorada</span><span class="earn-amount">+60 NP/día</span></div>
+        <div class="earn-row"><span style="color:var(--accent4)">Completar una tarea</span><span class="earn-amount" style="color:var(--accent4)">−30 NP 😢</span></div>
+      </div>
+      <div>
+        <div class="earn-col-title">HÁBITOS DE VAGO</div>
+        <div class="earn-row"><span>Ez clásico</span><span class="earn-amount">+10 NP</span></div>
+        <div class="earn-row"><span>Nivel medio</span><span class="earn-amount">+20 NP</span></div>
+        <div class="earn-row"><span>Nivel Pro</span><span class="earn-amount">+35 NP</span></div>
+        <div class="earn-row"><span>Racha 7 días</span><span class="earn-amount">+50 NP bonus</span></div>
+        <div class="earn-row"><span>Racha 30 días</span><span class="earn-amount">+200 NP bonus</span></div>
+        <div class="earn-row"><span>Cada 5 niveles</span><span class="earn-amount">+100 NP bonus</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="showTab('cosmeticos',this)">Cosméticos</button>
+    <button class="tab-btn" onclick="showTab('titulos',this)">Títulos</button>
+    <button class="tab-btn" onclick="showTab('avatars',this)">Avatares</button>
+    <button class="tab-btn" onclick="showTab('efectos',this)">Efectos</button>
+    <button class="tab-btn" onclick="showTab('excusas',this)">Excusas Premium</button>
+  </div>
+
+  <div class="tab-content active" id="tab-cosmeticos">
+    <div class="shop-grid" id="shopCosm"></div>
+  </div>
+  <div class="tab-content" id="tab-titulos">
+    <div class="shop-grid" id="shopTitulos"></div>
+  </div>
+  <div class="tab-content" id="tab-avatars">
+    <div class="shop-grid" id="shopAvatars"></div>
+  </div>
+  <div class="tab-content" id="tab-efectos">
+    <div class="shop-grid" id="shopEfectos"></div>
+  </div>
+  <div class="tab-content" id="tab-excusas">
+    <div id="shopExcusas"></div>
+  </div>
+
+</div>
+
+<!-- ══════════════ SOCIAL ══════════════ -->
+<div class="section" id="section-cuentas">
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent2)"></span> LEADERBOARD DE VAGOS</div>
+    <div id="friendLeaderboard"><div class="empty"><span>👥</span>Cargando...</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot"></span> AÑADIR AMIGO</div>
+    <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:12px">Pídele a tu amigo su código e introdúcelo aquí para verle en el leaderboard.</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <input type="text" id="friendCodeInput" placeholder="Código de amigo (ej: AB12CD)" style="flex:1;text-transform:uppercase;font-family:'JetBrains Mono',monospace;letter-spacing:2px">
+      <button class="btn" onclick="addFriendByCode()">Añadir</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title"><span class="dot" style="background:var(--accent3)"></span> TU CÓDIGO DE INVITACIÓN</div>
+    <div style="font-size:11px;color:var(--text-muted);font-weight:700;margin-bottom:12px">Comparte este código con tus amigos para que te añadan.</div>
+    <div style="display:flex;align-items:center;gap:12px;background:var(--bg-card2);border:1px solid var(--border-bright);padding:14px 18px;border-radius:8px">
+      <div id="myInviteCode" style="font-family:'JetBrains Mono',monospace;font-size:24px;letter-spacing:6px;color:var(--accent);flex:1">------</div>
+      <button class="btn" onclick="copyMyCode()" style="padding:8px 14px;font-size:14px">📋 Copiar</button>
+    </div>
+  </div>
+</div>
+
+</main>
+<div id="toast"></div>
+
+<script>
+// ════════════════════════════════
+//  STATE
+// ════════════════════════════════
+const DEF = {
+  name: 'Vago',
+  np: 0, totalNP: 0, level: 1, coins: 0,
+  tasksCompleted: 0, tasksIgnored: 0,
+  streak: 0, lastDay: new Date().toDateString(),
+  tasks: [], habits: [], subjects: [], exams: [],
+  listItems: [],
+  owned: ['av_zombie','titulo_recien'],
+  equipped: { avatar: '🧟', titulo: 'titulo_recien', marco: null },
+  catNP: {}, habitActivity: {},
+  pomodoroSessions: 0, pomodoroDay: '',
+  mood: null, moodDay: '',
+};
+
+let S = Object.assign({}, DEF); // Will be loaded from Firestore after auth
+
+// save() is defined in Firebase section below
+
+// ════════════════════════════════
+//  NAV
+// ════════════════════════════════
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'stats') renderStats();
+  if (id === 'tienda') renderShop();
+}
+
+function showTab(id, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+}
+
+// ════════════════════════════════
+//  NP & LEVELS
+// ════════════════════════════════
+const NP_FOR_LEVEL = lvl => Math.floor(100 * Math.pow(lvl, 1.4));
+
+const TITLES_DATA = [
+  { min: 1,  label: 'Recién despierto',              color: '#a89070' },
+  { min: 3,  label: 'Especialista en pestañas',      color: '#c084fc' },
+  { min: 6,  label: 'Maestro del "ahora vengo"',     color: '#ff6b00' },
+  { min: 10, label: 'Doctor en Mañanismo',           color: '#facc15' },
+  { min: 15, label: 'El que dice sí y no va',        color: '#f87171' },
+  { min: 20, label: 'Ninja del "para mañana"',       color: '#34d399' },
+  { min: 30, label: 'Leyenda del Sofá',              color: '#ff6b00' },
+  { min: 50, label: 'El Paupérrimo Supremo',         color: '#c084fc' },
+];
+
+const CAT_COLORS = {
+  'Series': '#ef4444', 'Redes sociales': '#c084fc', 'Dormir de más/menos': '#3b82f6',
+  'Posponer': '#f59e0b', 'Excusas': '#10b981', 'Otros': '#64748b',
+  'Trabajo': '#f87171', 'Estudio': '#60a5fa', 'Deporte': '#34d399',
+  'Hogar': '#fb923c', 'Social': '#a78bfa', 'Salud': '#4ade80',
+};
+
+function addNP(amount, category) {
+  if (amount === 0) return;
+  S.np += amount;
+  S.totalNP += Math.max(0, amount);
+  if (category) S.catNP[category] = (S.catNP[category] || 0) + Math.max(0, amount);
+
+  let leveled = false;
+  while (S.np >= NP_FOR_LEVEL(S.level)) {
+    S.np -= NP_FOR_LEVEL(S.level);
+    S.level++;
+    leveled = true;
+    if (S.level % 5 === 0) toast(`🎉 Nivel ${S.level}! ¡Cada vez más inútil! +100 NP bonus`, 'level');
+  }
+  if (leveled && S.level % 5 !== 0) toast(`⬇️ ¡Bajaste al nivel ${S.level}! Sigue así`, 'level');
+
+  save();
+  renderPlayer();
+}
+
+function addCoins(amount) { S.coins += amount; save(); document.getElementById('npDisplay').textContent = S.coins; }
+
+// ════════════════════════════════
+//  PLAYER
+// ════════════════════════════════
+const AVATAR_MAP = {
+  'av_zombie': '🧟', 'av_sloth': '🦥', 'av_blob': '🫠',
+  'av_potato': '🥔', 'av_cloud': '☁️', 'av_bed': '🛏️',
+  'av_snail': '🐌', 'av_ghost': '👻',
+};
+
+function renderPlayer() {
+  document.getElementById('playerName').textContent = S.name;
+  document.getElementById('playerAvatar').textContent = S.equipped.avatar || '🧟';
+  document.getElementById('levelBadge').textContent = `Lv.${S.level}`;
+  document.getElementById('levelNum').textContent = S.level;
+  document.getElementById('npDisplay').textContent = S.coins;
+
+  const needed = NP_FOR_LEVEL(S.level);
+  const pct = S.np > 0 ? Math.min(100, Math.round((S.np / needed) * 100)) : 0;
+  const bar = document.getElementById('npBar');
+  bar.style.width = pct + '%';
+  bar.style.display = S.np > 0 ? 'block' : 'none';
+  document.getElementById('npBarLabel').textContent = `${S.np} / ${needed} NP`;
+
+  let title = TITLES_DATA[0];
+  for (const t of TITLES_DATA) { if (S.level >= t.min) title = t; }
+  const el = document.getElementById('playerTitle');
+  el.textContent = title.label;
+  el.style.color = title.color;
+
+  // Skills
+  const cats = ['Series', 'Redes sociales', 'Dormir de más/menos', 'Posponer', 'Excusas', 'Trabajo', 'Estudio', 'Otros'];
+  const maxNP = Math.max(1, ...cats.map(c => S.catNP[c] || 0));
+  document.getElementById('skillGrid').innerHTML = cats.map(cat => {
+    const np = S.catNP[cat] || 0;
+    const pct = Math.round((np / maxNP) * 100);
+    const color = CAT_COLORS[cat] || '#64748b';
+    return `<div class="skill-item">
+      <div class="skill-name">${cat}</div>
+      <div class="skill-bar-bg"><div class="skill-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+      <div class="skill-np">${np} NP</div>
+    </div>`;
+  }).join('');
+
+  renderUnlocks();
+}
+
+const UNLOCKS = [
+  { level: 1,  label: 'Acceso al Bazar de los Vaguetes' },
+  { level: 3,  label: 'Avatares especiales desbloqueados' },
+  { level: 6,  label: 'Excusas Premium disponibles' },
+  { level: 10, label: 'Títulos legendarios' },
+  { level: 15, label: 'Cosméticos exclusivos' },
+  { level: 20, label: 'Título Ninja del para mañana' },
+  { level: 30, label: 'Leyenda del Sofá — desbloqueo máximo' },
+];
+
+function renderUnlocks() {
+  document.getElementById('unlocksList').innerHTML = UNLOCKS.map(u =>
+    `<div class="unlock-item ${S.level >= u.level ? 'unlocked' : ''}">
+      ${S.level >= u.level ? '🏆' : '🔒'} Nivel ${u.level} — ${u.label}
+    </div>`).join('');
+}
+
+function editName() {
+  const n = prompt('Nombre de vago:', S.name);
+  if (n && n.trim()) { S.name = n.trim(); save(); renderPlayer(); }
+}
+
+// ════════════════════════════════
+//  TASKS (to IGNORE)
+// ════════════════════════════════
+const IGNORE_NP = { '1': 8, '2': 15, '3': 25, '4': 40, '5': 60 };
+const COMPLETE_PENALTY = -30;
+const DIFF_NAMES = { '1': 'Fácil de ignorar', '2': 'Algo de esfuerzo', '3': '2 minutos', '4': 'Llamó tu madre', '5': 'URGENTE' };
+
+function addTask() {
+  const text = document.getElementById('taskInput').value.trim();
+  if (!text) return;
+  const diff = document.getElementById('taskDiff').value;
+  const cat = document.getElementById('taskCat').value;
+  S.tasks.push({ id: Date.now(), text, diff, cat, done: false, ignoredDays: 0, addedAt: Date.now() });
+  document.getElementById('taskInput').value = '';
+  save(); renderTasks();
+}
+
+function completeTask(id) {
+  const t = S.tasks.find(t => t.id === id);
+  if (!t || t.done) return;
+  t.done = true; t.completedAt = Date.now();
+  S.tasksCompleted++;
+  addNP(COMPLETE_PENALTY, t.cat);
+  toast(`😔 Completaste algo. Pierdes 30 NP. Esto no puede volver a pasar.`, 'bad');
+  save(); renderTasks();
+}
+
+function deleteTask(id) { S.tasks = S.tasks.filter(t => t.id !== id); save(); renderTasks(); }
+
+function renderTasks() {
+  const today = new Date().toDateString();
+  const pending = S.tasks.filter(t => !t.done);
+  const done = S.tasks.filter(t => t.done);
+
+  document.getElementById('doneLabel').textContent = `Tareas completadas con vergüenza (${done.length})`;
+
+  if (!pending.length) {
+    document.getElementById('taskList').innerHTML = '<div class="empty"><span>🏆</span>Sin tareas pendientes. Perfecto. Sigue así.</div>';
+  } else {
+    document.getElementById('taskList').innerHTML = pending.map(t => {
+      const np = IGNORE_NP[t.diff] || 8;
+      const days = Math.floor((Date.now() - t.addedAt) / 86400000);
+      return `<div class="item">
+        <div class="check-box" onclick="completeTask(${t.id})" title="Completar (PIERDES NP)"></div>
+        <div class="item-text">${t.text}</div>
+        <div class="item-meta">
+          ${days > 0 ? `<span class="badge badge-np">+${days * np} NP ganados</span>` : ''}
+          <span class="badge ${t.diff <= 1 ? 'badge-easy' : t.diff <= 3 ? 'badge-mid' : 'badge-hard'}">${DIFF_NAMES[t.diff]}</span>
+          <span class="badge badge-cat">${t.cat}</span>
+          <span class="badge badge-np">+${np}/día</span>
+          <button class="del-btn" onclick="deleteTask(${t.id})">✕</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  document.getElementById('doneList').innerHTML = done.map(t =>
+    `<div class="item">
+      <div class="check-box checked"></div>
+      <div class="item-text done">${t.text}</div>
+      <div class="item-meta">
+        <span class="badge badge-cat">${t.cat}</span>
+        <span style="font-size:11px;color:var(--accent4);font-weight:700">−30 NP</span>
+        <button class="del-btn" onclick="deleteTask(${t.id})">✕</button>
+      </div>
+    </div>`).join('') || '<div class="empty"><span>✨</span>Sin caídas. De momento.</div>';
+}
+
+let doneOpen = false;
+function toggleDone() {
+  doneOpen = !doneOpen;
+  document.getElementById('doneList').style.display = doneOpen ? 'block' : 'none';
+  document.getElementById('doneToggleBtn').classList.toggle('open', doneOpen);
+}
+
+// Daily NP for ignored tasks
+function grantDailyIgnoreNP() {
+  const today = new Date().toDateString();
+  if (S.lastIgnoreGrant === today) return;
+  S.lastIgnoreGrant = today;
+  let total = 0;
+  S.tasks.filter(t => !t.done).forEach(t => {
+    t.ignoredDays = (t.ignoredDays || 0) + 1;
+    total += IGNORE_NP[t.diff] || 8;
+  });
+  if (total > 0) { addNP(total, 'Posponer'); toast(`🛋️ +${total} NP por ignorar tus tareas. Bien hecho.`, 'np'); }
+  save();
+}
+
+// ════════════════════════════════
+//  HABITS (procrastination habits)
+// ════════════════════════════════
+const HABIT_NP = { '1': 10, '2': 20, '3': 35 };
+
+const SUGGESTED = [
+  { text: 'Abrir el móvil antes de levantarme', diff: '1', cat: 'Redes sociales' },
+  { text: 'Ver "solo un episodio" que se convierte en 4', diff: '2', cat: 'Series' },
+  { text: 'Decir "mañana lo hago"', diff: '1', cat: 'Posponer' },
+  { text: 'Seguir despierto hasta las 2AM', diff: '2', cat: 'Dormir de más/menos' },
+  { text: 'Doomscrollear hasta las 3AM', diff: '1', cat: 'Redes sociales' },
+  { text: 'Ignorar mensajes y correos', diff: '2', cat: 'Excusas' },
+  { text: 'Faltar a clases', diff: '2', cat: 'Otros' },
+  { text: 'Posponer el gym', diff: '3', cat: 'Posponer' },
+];
+
+function addHabit() {
+  const text = document.getElementById('habitInput').value.trim();
+  if (!text) return;
+  const diff = document.getElementById('habitDiff').value;
+  const cat = document.getElementById('habitCat').value;
+  S.habits.push({ id: Date.now(), text, diff, cat, streak: 0, lastDone: null });
+  document.getElementById('habitInput').value = '';
+  save(); renderHabits();
+}
+
+function addSuggestedHabit(idx) {
+  const s = SUGGESTED[idx];
+  S.habits.push({ id: Date.now(), text: s.text, diff: s.diff, cat: s.cat, streak: 0, lastDone: null });
+  save(); renderHabits();
+  toast(`✅ Hábito añadido: ${s.text}`);
+}
+
+function completeHabit(id) {
+  const h = S.habits.find(h => h.id === id);
+  if (!h) return;
+  const today = new Date().toDateString();
+  const yesterday = new Date(Date.now() - 86400000).toDateString();
+  if (h.lastDone === today) return;
+  h.streak = (h.lastDone === yesterday) ? h.streak + 1 : 1;
+  h.lastDone = today;
+  S.habitActivity[today] = (S.habitActivity[today] || 0) + 1;
+  let bonus = 0;
+  if (h.streak === 7) { bonus = 50; toast(`🔥 ¡7 días de racha! +50 NP bonus`, 'level'); }
+  if (h.streak === 30) { bonus = 200; toast(`🏆 ¡30 días! +200 NP bonus. Leyenda.`, 'level'); }
+  const np = HABIT_NP[h.diff] || 10;
+  addNP(np + bonus, h.cat);
+  toast(`🛋️ +${np} NP — racha de ${h.streak} días`, 'np');
+  save(); renderHabits();
+}
+
+function changeHabitDiff(id, newDiff) {
+  const h = S.habits.find(h => h.id === id);
+  if (h) { h.diff = newDiff; save(); renderHabits(); toast('✏️ Dificultad actualizada'); }
+}
+
+function deleteHabit(id) { S.habits = S.habits.filter(h => h.id !== id); save(); renderHabits(); }
+
+function renderHabits() {
+  const today = new Date().toDateString();
+  const diffLabels = { '1': 'Ez clásico', '2': 'Nivel Medio', '3': 'Nivel Pro' };
+  if (!S.habits.length) {
+    document.getElementById('habitList').innerHTML = '<div class="empty"><span>😴</span>Sin hábitos de vago. Añade alguno.</div>';
+  } else {
+    document.getElementById('habitList').innerHTML = S.habits.map(h => {
+      const isDone = h.lastDone === today;
+      const np = HABIT_NP[h.diff] || 10;
+      return `<div class="item">
+        <div class="streak-badge">🛋️ ${h.streak}d</div>
+        <div class="item-text">${h.text}</div>
+        <select class="diff-inline" onchange="changeHabitDiff(${h.id}, this.value)" style="background:var(--bg-base);border:1px solid var(--border);color:var(--text-secondary);font-family:'Nunito',sans-serif;font-size:11px;font-weight:700;padding:3px 6px;border-radius:5px;cursor:pointer;max-width:110px">
+          <option value="1" ${h.diff==='1'?'selected':''}>Ez clásico</option>
+          <option value="2" ${h.diff==='2'?'selected':''}>Nivel Medio</option>
+          <option value="3" ${h.diff==='3'?'selected':''}>Nivel Pro</option>
+        </select>
+        <span class="badge badge-cat">${h.cat}</span>
+        <span class="badge badge-np">+${np} NP</span>
+        <button class="habit-btn ${isDone ? 'done-today' : ''}" onclick="completeHabit(${h.id})">
+          ${isDone ? '✓ Hecho' : '🛋️ Marcar'}
+        </button>
+        <button class="del-btn" onclick="deleteHabit(${h.id})">✕</button>
+      </div>`;
+    }).join('');
+  }
+
+  // Suggested
+  document.getElementById('suggestedHabits').innerHTML = SUGGESTED.map((s, i) => {
+    const already = S.habits.some(h => h.text === s.text);
+    return `<div class="item" style="cursor:${already ? 'default' : 'pointer'};opacity:${already ? 0.5 : 1}" ${already ? '' : `onclick="addSuggestedHabit(${i})"`}>
+      <div class="item-text">${already ? '✓' : '+'} ${s.text}</div>
+      <span class="badge badge-cat">${s.cat}</span>
+    </div>`;
+  }).join('');
+}
+
+// ════════════════════════════════
+//  MOOD
+// ════════════════════════════════
+const MOODS = [
+  { emoji: '😵', label: 'Muerto', np: 15 },
+  { emoji: '😴', label: 'Molido', np: 10 },
+  { emoji: '🫠', label: 'Derretido', np: 8 },
+  { emoji: '😐', label: 'Normal', np: 3 },
+  { emoji: '🤔', label: 'Dudoso', np: 1 },
+  { emoji: '😤', label: 'Productivo', np: -5 },
+];
+
+function renderMood() {
+  const today = new Date().toDateString();
+  const alreadyDone = S.moodDay === today;
+  document.getElementById('moodGrid').innerHTML = MOODS.map((m, i) =>
+    `<div style="text-align:center">
+      <div class="mood-btn ${S.mood === i && alreadyDone ? 'selected' : ''}"
+        onclick="${alreadyDone ? '' : `selectMood(${i})`}"
+        style="${alreadyDone && S.mood !== i ? 'opacity:0.4' : ''}">${m.emoji}</div>
+      <div class="mood-label">${m.label}<br><span style="color:var(--accent)">${m.np > 0 ? '+' : ''}${m.np} NP</span></div>
+    </div>`).join('');
+}
+
+function selectMood(i) {
+  const today = new Date().toDateString();
+  S.mood = i; S.moodDay = today;
+  const m = MOODS[i];
+  addNP(m.np, 'Otros');
+  toast(`${m.emoji} Humor registrado: ${m.label} · ${m.np > 0 ? '+' : ''}${m.np} NP`);
+  save(); renderMood();
+}
+
+// ════════════════════════════════
+//  STATS
+// ════════════════════════════════
+function renderStats() {
+  document.getElementById('statNP').textContent = S.totalNP;
+  document.getElementById('statStreak').textContent = S.streak;
+  document.getElementById('statIgnored').textContent = S.tasks.filter(t => !t.done).length;
+  document.getElementById('statCompleted').textContent = S.tasksCompleted;
+
+  // Estimated hours lost: 1h per ignored task per day average
+  const hLost = S.tasks.filter(t => !t.done).reduce((acc, t) => acc + Math.floor((Date.now() - t.addedAt) / 3600000), 0);
+  document.getElementById('statHoursLost').textContent = hLost + 'h';
+
+  // Activity
+  const grid = document.getElementById('activityGrid');
+  const days = [];
+  for (let i = 29; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000).toDateString();
+    const count = S.habitActivity[d] || 0;
+    const level = count === 0 ? '' : count <= 1 ? 'level-1' : count <= 3 ? 'level-2' : 'level-3';
+    days.push(`<div class="activity-day ${level}" title="${d}: ${count} hábitos de vago"></div>`);
+  }
+  grid.innerHTML = days.join('');
+
+  // NP by cat
+  const cats = Object.entries(S.catNP).sort((a,b) => b[1]-a[1]);
+  const maxNP = cats[0]?.[1] || 1;
+  document.getElementById('npByCat').innerHTML = cats.length
+    ? cats.map(([cat, np]) => `
+      <div class="np-cat-item">
+        <div class="np-cat-label">${cat}</div>
+        <div class="np-cat-bar-bg">
+          <div class="np-cat-bar-fill" style="width:${Math.round(np/maxNP*100)}%;background:${CAT_COLORS[cat]||'#64748b'}"></div>
+        </div>
+        <div class="np-cat-value">${np} NP</div>
+      </div>`).join('')
+    : '<div class="empty"><span>📊</span>Empieza a vaguear para ver estadísticas</div>';
+
+  // Shame board
+  const shameTasks = S.tasks.filter(t => !t.done).sort((a,b) => (Date.now()-a.addedAt)-(Date.now()-b.addedAt));
+  document.getElementById('shameBoard').innerHTML = shameTasks.length
+    ? shameTasks.slice(0,5).map(t => {
+        const days = Math.floor((Date.now()-t.addedAt)/86400000);
+        return `<div class="item">
+          <span style="font-size:18px">😬</span>
+          <div class="item-text">${t.text}</div>
+          <span class="badge badge-cat">${t.cat}</span>
+          <span class="badge badge-np">Ignorada ${days}d</span>
+        </div>`;
+      }).join('')
+    : '<div class="empty"><span>🌟</span>Sin tareas ignoradas (todavía)</div>';
+}
+
+// ════════════════════════════════
+//  SHOPPING LIST
+// ════════════════════════════════
+function addListItem() {
+  const text = document.getElementById('listInput').value.trim();
+  if (!text) return;
+  const cat = document.getElementById('listCat').value;
+  S.listItems.push({ id: Date.now(), text, cat, done: false });
+  document.getElementById('listInput').value = '';
+  save(); renderList();
+}
+
+function toggleListItem(id) {
+  const i = S.listItems.find(i => i.id === id);
+  if (i) { i.done = !i.done; save(); renderList(); }
+}
+
+function deleteListItem(id) { S.listItems = S.listItems.filter(i => i.id !== id); save(); renderList(); }
+
+function completeList() {
+  S.listItems = S.listItems.map(i => ({...i, done: true}));
+  save(); renderList(); toast('✅ Lista completada. Eso merece NP.');
+}
+
+function clearList() {
+  if (!confirm('¿Vaciar la lista?')) return;
+  S.listItems = []; save(); renderList();
+}
+
+function renderList() {
+  const el = document.getElementById('shoppingList');
+  if (!S.listItems.length) { el.innerHTML = '<div class="empty"><span>🛒</span>Lista vacía — clásico</div>'; return; }
+  el.innerHTML = S.listItems.map(i => `
+    <div class="shop-list-item">
+      <div class="check-box ${i.done ? 'checked' : ''}" onclick="toggleListItem(${i.id})"></div>
+      <div class="item-text ${i.done ? 'done' : ''}">${i.text}</div>
+      <span class="badge badge-cat">${i.cat}</span>
+      <button class="del-btn" onclick="deleteListItem(${i.id})">✕</button>
+    </div>`).join('');
+}
+
+// ════════════════════════════════
+//  SHOP
+// ════════════════════════════════
+const SHOP = {
+  cosm: [
+    { id: 'marco_sofa',   name: 'Marco Sofá',        icon: '🛋️', desc: 'El marco de los grandes',           price: 80  },
+    { id: 'marco_zz',     name: 'Marco ZZZ',          icon: '💤', desc: 'Para los que duermen bien',          price: 120 },
+    { id: 'marco_fire',   name: 'Marco Urgente',      icon: '🔥', desc: 'Todo es urgente menos tú',           price: 150 },
+    { id: 'marco_blob',   name: 'Marco Blob',         icon: '🫠', desc: 'Reflejo de tu estado',               price: 100 },
+    { id: 'marco_snail',  name: 'Marco Caracol',      icon: '🐌', desc: 'La velocidad perfecta',              price: 90  },
+    { id: 'marco_moon',   name: 'Marco Lunar',        icon: '🌙', desc: 'Activo de noche, inactivo de día',   price: 140 },
+    { id: 'marco_skull',  name: 'Marco Calavera',     icon: '💀', desc: 'Para cuando mueres por dentro',      price: 180 },
+    { id: 'marco_coffee', name: 'Marco Café',         icon: '☕', desc: 'Necesario para existir',             price: 70  },
+    { id: 'marco_pizza',  name: 'Marco Pizza',        icon: '🍕', desc: 'La cena de los campeones',           price: 85  },
+    { id: 'marco_couch',  name: 'Marco Nube',         icon: '☁️', desc: 'Flotando sin hacer nada',            price: 110 },
+    { id: 'marco_dark',   name: 'Marco Oscuro',       icon: '🖤', desc: 'Para las almas más vagas',           price: 200 },
+    { id: 'marco_rainbow',name: 'Marco Arcoíris',     icon: '🌈', desc: 'Colorido pero igual de vago',        price: 160 },
+  ],
+  titulos: [
+    { id: 'titulo_recien',    name: 'Recién despierto',      icon: '😴', desc: 'El punto de partida',                 price: 0   },
+    { id: 'titulo_paupe',     name: 'El Paupérrimo',         icon: '🤑', desc: '1 NP. Por si acaso.',                 price: 1   },
+    { id: 'titulo_maestro',   name: 'Maestro del Mañana',    icon: '📅', desc: 'Mañana sin falta',                    price: 100 },
+    { id: 'titulo_ninja',     name: 'Ninja del Para Mañana', icon: '🥷', desc: 'Invisible y sin hacer nada',          price: 300 },
+    { id: 'titulo_doctor',    name: 'Doctor en Mañanismo',   icon: '🎓', desc: 'Doctorado en procrastinación',        price: 250 },
+    { id: 'titulo_leyenda',   name: 'Leyenda del Sofá',      icon: '🛋️', desc: 'El pináculo de la vagueza',           price: 500 },
+    { id: 'titulo_capo',      name: 'El Capo',               icon: '😎', desc: 'Respeto máximo en el mundo vago',     price: 400 },
+    { id: 'titulo_investigador', name: 'Investigador de Series', icon: '📺', desc: 'Doctorado en maratones',          price: 200 },
+    { id: 'titulo_fantasma',  name: 'El Fantasma',           icon: '👻', desc: 'Presente en el grupo, ausente en la vida', price: 150 },
+    { id: 'titulo_mito',      name: 'El Mito',               icon: '🏛️', desc: 'Nadie lo ha visto trabajar nunca',   price: 600 },
+  ],
+  avatars: [
+    { id: 'av_zombie',  name: 'Zombie',      icon: '🧟', desc: 'El clásico sin dormir',       price: 0   },
+    { id: 'av_sloth',   name: 'Perezoso',    icon: '🦥', desc: 'El espíritu animal oficial',  price: 80  },
+    { id: 'av_blob',    name: 'Blob',        icon: '🫠', desc: 'Derretido en el sofá',        price: 100 },
+    { id: 'av_potato',  name: 'Patata',      icon: '🥔', desc: 'Forma actual de tu cuerpo',  price: 60  },
+    { id: 'av_cloud',   name: 'Nube',        icon: '☁️', desc: 'Sin peso ni responsabilidad',price: 90  },
+    { id: 'av_bed',     name: 'Cama',        icon: '🛏️', desc: 'Tu lugar favorito',          price: 120 },
+    { id: 'av_snail',   name: 'Caracol',     icon: '🐌', desc: 'Velocidad óptima',           price: 110 },
+    { id: 'av_ghost',   name: 'Fantasma',    icon: '👻', desc: 'Apareces y desapareces',     price: 140 },
+    { id: 'av_panda',   name: 'Panda',       icon: '🐼', desc: 'Duerme 16h al día. Ídolo.',  price: 130 },
+    { id: 'av_koala',   name: 'Koala',       icon: '🐨', desc: 'Duerme 22h. Nivel supremo.', price: 160 },
+    { id: 'av_turtle',  name: 'Tortuga',     icon: '🐢', desc: 'Lento pero consistente',     price: 95  },
+    { id: 'av_pizza',   name: 'Pizza',       icon: '🍕', desc: 'Tu cena de los últimos 7 días', price: 75 },
+    { id: 'av_couch',   name: 'Sofá',        icon: '🛋️', desc: 'Literalmente tú',           price: 200 },
+    { id: 'av_moon',    name: 'Luna',        icon: '🌙', desc: 'Solo vivo de noche',         price: 170 },
+  ],
+  efectos: [
+    { id: 'efecto_confetti',  name: 'Confetti Vago',    icon: '🎊', desc: 'Animación al marcar hábito',       price: 150, tipo: 'efecto' },
+    { id: 'efecto_fuego',     name: 'Racha en Llamas',  icon: '🔥', desc: 'Ícono de racha en llamas',         price: 120, tipo: 'efecto' },
+    { id: 'efecto_dormir',    name: 'ZZZ Flotantes',    icon: '💤', desc: 'ZZZ animados en tu perfil',        price: 100, tipo: 'efecto' },
+    { id: 'efecto_premium',   name: 'Borde Premium',    icon: '✨', desc: 'Borde brillante en la tarjeta',    price: 300, tipo: 'efecto' },
+    { id: 'efecto_oscuro',    name: 'Modo Ultravago',   icon: '🌑', desc: 'Fondo aún más oscuro',             price: 200, tipo: 'efecto' },
+    { id: 'efecto_retro',     name: 'Modo Retro',       icon: '📺', desc: 'Estética de televisor viejo',      price: 250, tipo: 'efecto' },
+  ],
+};
+
+const EXCUSAS = [
+  { titulo: 'El tráfico', texto: 'Hay un atasco tremendo y llegaré tarde. No sé cuándo exactamente, pero ya aviso.', precio: 30 },
+  { titulo: 'La salud', texto: 'No me encuentro del todo bien. Creo que algo me sienta mal. Mejor no arriesgar.', precio: 40 },
+  { titulo: 'El perro', texto: 'Mi perro necesitaba salir y estuvo un rato. Estas cosas pasan.', precio: 25 },
+  { titulo: 'La batería', texto: 'Se me murió el móvil y no pude responder. Lo acabo de ver ahora.', precio: 20 },
+  { titulo: 'El wifi', texto: 'Problemas técnicos. El wifi del trabajo estaba caído y no pude acceder a nada.', precio: 35 },
+  { titulo: 'La familia', texto: 'Surgió algo familiar urgente. No puedo explicar mucho, pero no podía faltar.', precio: 50 },
+  { titulo: 'Me confundí de día', texto: 'Pensaba que era mañana. Calendario antiguo. Pasa.', precio: 45 },
+  { titulo: 'El certificado', texto: 'Me pide un certificado que tarda 3 semanas. Cuando lo tenga, lo entrego.', precio: 60 },
+];
+
+function renderShop() {
+  document.getElementById('npDisplay').textContent = S.coins;
+  renderShopSec('cosm', 'shopCosm', 'marco');
+  renderShopSec('titulos', 'shopTitulos', 'titulo');
+  renderShopSec('avatars', 'shopAvatars', 'avatar');
+  renderShopSec('efectos', 'shopEfectos', 'efecto');
+  renderExcusas();
+}
+
+function renderShopSec(key, elId, equipKey) {
+  document.getElementById(elId).innerHTML = SHOP[key].map(item => {
+    const owned = S.owned.includes(item.id);
+    const equipped = S.equipped[equipKey] === item.id;
+    return `<div class="shop-item ${owned?'owned':''} ${equipped?'equipped':''}">
+      <div class="shop-icon">${item.icon}</div>
+      <div class="shop-name">${item.name}</div>
+      <div class="shop-desc">${item.desc}</div>
+      ${!owned ? `<div class="shop-price">🛋️ ${item.price} NP</div>` : ''}
+      ${!owned
+        ? `<button class="shop-btn shop-btn-buy" onclick="buyItem('${item.id}',${item.price},'${equipKey}','${item.icon}')">Comprar</button>`
+        : equipped
+          ? `<button class="shop-btn shop-btn-equipped" disabled>Equipado</button>`
+          : `<button class="shop-btn shop-btn-equip" onclick="equipItem('${item.id}','${equipKey}','${item.icon}')">Equipar</button>`
+      }
+    </div>`;
+  }).join('');
+}
+
+function renderExcusas() {
+  document.getElementById('shopExcusas').innerHTML = `
+    <div style="font-size:12px;color:var(--text-muted);font-weight:700;margin-bottom:14px">
+      Excusas listas para usar. Copia y pega. Nadie lo sabrá. 🤫
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px">
+    ${EXCUSAS.map(e => `
+      <div class="card" style="margin-bottom:0">
+        <div style="font-weight:800;margin-bottom:6px;font-size:14px">${e.titulo}</div>
+        <div style="font-size:13px;color:var(--text-secondary);font-style:italic;margin-bottom:12px;line-height:1.5">"${e.texto}"</div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <span style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--accent)">🛋️ ${e.precio} NP</span>
+          <button class="btn" style="padding:5px 12px;font-size:13px;margin-left:auto" onclick="copyExcusa(\`${e.texto.replace(/`/g,"'")}\`,${e.precio})">Copiar</button>
+        </div>
+      </div>`).join('')}
+    </div>`;
+}
+
+function buyItem(id, price, equipKey, icon) {
+  if (S.coins < price) { toast('❌ No tienes suficientes NP. Procrastina más.', 'bad'); return; }
+  S.coins -= price; S.owned.push(id);
+  // auto-equip on purchase
+  if (equipKey && equipKey !== 'efecto') {
+    S.equipped[equipKey] = id;
+    if (equipKey === 'avatar') S.equipped.avatar = icon;
+  }
+  save(); toast('✅ Comprado y equipado!'); renderShop(); renderPlayer();
+}
+
+function equipItem(id, equipKey, icon) {
+  S.equipped[equipKey] = id;
+  if (equipKey === 'avatar') S.equipped.avatar = icon;
+  save(); renderShop(); renderPlayer(); toast('✨ Equipado');
+}
+
+function copyExcusa(text, price) {
+  navigator.clipboard?.writeText(text);
+  toast(`📋 Excusa copiada. Úsala bien.`);
+}
+
+function signupNotify() {
+  const email = document.getElementById('notifyEmail').value.trim();
+  if (!email || !email.includes('@')) { toast('Introduce un email válido', 'bad'); return; }
+  document.getElementById('notifyMsg').style.display = 'block';
+  document.getElementById('notifyEmail').value = '';
+  toast('✅ Te avisamos cuando el sistema de cuentas esté listo!');
+}
+
+// ════════════════════════════════
+//  TOAST
+// ════════════════════════════════
+let toastT;
+function toast(msg, type='') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = `show ${type}`;
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { el.className = ''; }, 3500);
+}
+
+// ════════════════════════════════
+//  INIT
+// ════════════════════════════════
+function init() {
+  const today = new Date().toDateString();
+  const yesterday = new Date(Date.now()-86400000).toDateString();
+  if (S.lastDay !== today) {
+    S.streak = (S.lastDay === yesterday) ? S.streak + 1 : 1;
+    S.lastDay = today;
+    grantDailyIgnoreNP();
+    save();
+  }
+
+  renderPlayer();
+  renderTasks();
+  renderHabits();
+  renderMood();
+  renderSubjects();
+  renderExams();
+  renderList();
+  updatePomDisplay();
+}
+
+
+// ════════════════════════════════
+//  FIREBASE AUTH & SYNC
+// ════════════════════════════════
+let currentUser = null;
+let saveTimeout = null;
+
+function waitForFirebase() {
+  return new Promise(resolve => {
+    const check = () => {
+      if (window._firebase) resolve(window._firebase);
+      else setTimeout(check, 50);
+    };
+    check();
+  });
+}
+
+async function initFirebase() {
+  const fb = await waitForFirebase();
+  fb.onAuthStateChanged(fb.auth, async (user) => {
+    if (user) {
+      currentUser = user;
+      await loadFromFirestore(user.uid);
+      document.getElementById('authOverlay').style.display = 'none';
+      document.getElementById('userNameHeader').textContent = S.name || user.displayName || 'Vago';
+      document.getElementById('logoutBtn').style.display = 'flex';
+      init();
+    } else {
+      currentUser = null;
+      document.getElementById('authOverlay').style.display = 'flex';
+      document.getElementById('logoutBtn').style.display = 'none';
+    }
+  });
+}
+
+async function loadFromFirestore(uid) {
+  try {
+    const fb = window._firebase;
+    const ref = fb.doc(fb.db, 'users', uid);
+    const snap = await fb.getDoc(ref);
+    if (snap.exists()) {
+      S = Object.assign({}, DEF, snap.data());
+    } else {
+      S = Object.assign({}, DEF);
+      await saveToFirestore();
+    }
+  } catch(e) {
+    console.error('Error loading:', e);
+    S = Object.assign({}, DEF);
+  }
+}
+
+async function saveToFirestore() {
+  if (!currentUser) return;
+  try {
+    const fb = window._firebase;
+    await fb.setDoc(fb.doc(fb.db, 'users', currentUser.uid), {
+      ...S,
+      name: S.name,
+      level: S.level,
+      totalNP: S.totalNP,
+      np: S.np,
+      coins: S.coins,
+      equipped: S.equipped,
+      updatedAt: Date.now()
+    });
+  } catch(e) {
+    console.error('Error saving:', e);
+  }
+}
+
+function save() {
+  // Debounce saves — wait 1.5s of inactivity before saving
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(() => saveToFirestore(), 1500);
+}
+
+// Auth UI functions
+function switchAuthTab(tab) {
+  document.getElementById('authLogin').style.display = tab === 'login' ? 'block' : 'none';
+  document.getElementById('authRegister').style.display = tab === 'register' ? 'block' : 'none';
+  document.getElementById('tabLoginBtn').style.background = tab === 'login' ? 'var(--accent)' : 'transparent';
+  document.getElementById('tabLoginBtn').style.color = tab === 'login' ? '#000' : 'var(--text-muted)';
+  document.getElementById('tabRegBtn').style.background = tab === 'register' ? 'var(--accent2)' : 'transparent';
+  document.getElementById('tabRegBtn').style.color = tab === 'register' ? '#000' : 'var(--text-muted)';
+  document.getElementById('authError').style.display = 'none';
+}
+
+function showAuthError(msg) {
+  const el = document.getElementById('authError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function setAuthLoading(show) {
+  document.getElementById('authLoading').style.display = show ? 'block' : 'none';
+}
+
+async function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  if (!email || !pass) { showAuthError('Rellena todos los campos'); return; }
+  setAuthLoading(true);
+  try {
+    const fb = window._firebase;
+    await fb.signInWithEmailAndPassword(fb.auth, email, pass);
+  } catch(e) {
+    setAuthLoading(false);
+    const msgs = {
+      'auth/invalid-credential': 'Email o contraseña incorrectos',
+      'auth/user-not-found': 'No existe ninguna cuenta con ese email',
+      'auth/wrong-password': 'Contraseña incorrecta',
+      'auth/invalid-email': 'Email inválido',
+      'auth/too-many-requests': 'Demasiados intentos. Espera un momento.',
+    };
+    showAuthError(msgs[e.code] || 'Error al entrar. Inténtalo de nuevo.');
+  }
+}
+
+async function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPass').value;
+  if (!name || !email || !pass) { showAuthError('Rellena todos los campos'); return; }
+  if (pass.length < 6) { showAuthError('La contraseña debe tener al menos 6 caracteres'); return; }
+  setAuthLoading(true);
+  try {
+    const fb = window._firebase;
+    const cred = await fb.createUserWithEmailAndPassword(fb.auth, email, pass);
+    await fb.updateProfile(cred.user, { displayName: name });
+    S = Object.assign({}, DEF, { name });
+    await saveToFirestore();
+  } catch(e) {
+    setAuthLoading(false);
+    const msgs = {
+      'auth/email-already-in-use': 'Ya existe una cuenta con ese email',
+      'auth/invalid-email': 'Email inválido',
+      'auth/weak-password': 'Contraseña demasiado débil',
+    };
+    showAuthError(msgs[e.code] || 'Error al registrarse. Inténtalo de nuevo.');
+  }
+}
+
+async function doLogout() {
+  const fb = window._firebase;
+  await fb.signOut(fb.auth);
+  S = Object.assign({}, DEF);
+  document.getElementById('authOverlay').style.display = 'flex';
+}
+
+// ════════════════════════════════
+//  LEADERBOARD AMIGOS
+// ════════════════════════════════
+async function renderFriendLeaderboard() {
+  const el = document.getElementById('friendLeaderboard');
+  if (!currentUser) return;
+  el.innerHTML = '<div style="color:var(--text-muted);font-size:13px;font-weight:700;padding:16px;text-align:center">⏳ Cargando...</div>';
+  try {
+    const fb = window._firebase;
+    // Get current user friends list
+    const myDoc = await fb.getDoc(fb.doc(fb.db, 'users', currentUser.uid));
+    const myData = myDoc.data() || {};
+    const friendIds = myData.friends || [];
+
+    // Always include yourself
+    const toFetch = [currentUser.uid, ...friendIds];
+    const players = [];
+
+    for (const uid of toFetch) {
+      const snap = await fb.getDoc(fb.doc(fb.db, 'users', uid));
+      if (snap.exists()) {
+        const d = snap.data();
+        players.push({ name: d.name || 'Vago', level: d.level || 1, totalNP: d.totalNP || 0, avatar: d.equipped?.avatar || '🧟', isMe: uid === currentUser.uid, uid });
+      }
+    }
+
+    players.sort((a,b) => b.totalNP - a.totalNP);
+    const medals = ['🥇','🥈','🥉'];
+
+    el.innerHTML = players.map((p, i) => `
+      <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg-card2);border:1px solid ${p.isMe ? 'rgba(255,107,0,0.4)' : 'var(--border)'};border-radius:8px;margin-bottom:8px;${p.isMe ? 'background:rgba(255,107,0,0.05)' : ''}">
+        <div style="font-family:'Bebas Neue',sans-serif;font-size:20px;width:28px;text-align:center;color:${i===0?'#fbbf24':i===1?'#94a3b8':i===2?'#b45309':'var(--text-muted)'}">${medals[i]||i+1}</div>
+        <div style="width:36px;height:36px;border-radius:8px;background:var(--bg-hover);border:1px solid var(--border-bright);display:flex;align-items:center;justify-content:center;font-size:20px">${p.avatar}</div>
+        <div style="flex:1">
+          <div style="font-weight:800;font-size:14px">${p.name}${p.isMe?' <span style="font-size:10px;color:var(--accent);font-family:JetBrains Mono">TÚ</span>':''}</div>
+          <div style="font-size:11px;color:var(--text-muted);font-weight:700">Nivel ${p.level}</div>
+        </div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--accent);text-align:right">${p.totalNP.toLocaleString()} NP</div>
+      </div>`).join('') || '<div class="empty"><span>👥</span>Sin amigos todavía. Añade tu primero.</div>';
+
+  } catch(e) {
+    el.innerHTML = '<div style="color:var(--accent4);font-size:12px;font-weight:700;padding:16px;text-align:center">Error al cargar el leaderboard</div>';
+  }
+}
+
+async function addFriendByCode() {
+  const code = document.getElementById('friendCodeInput').value.trim().toUpperCase();
+  if (!code) return;
+  if (code === S.inviteCode) { toast('Ese es tu propio código 🤦', 'bad'); return; }
+
+  const fb = window._firebase;
+  // Find user with that invite code
+  try {
+    const q = fb.query(fb.collection(fb.db, 'users'), fb.orderBy('inviteCode'));
+    const snap = await fb.getDocs(q);
+    let found = null;
+    snap.forEach(d => { if (d.data().inviteCode === code) found = { uid: d.id, ...d.data() }; });
+
+    if (!found) { toast('Código no encontrado', 'bad'); return; }
+
+    // Add to my friends list
+    const myRef = fb.doc(fb.db, 'users', currentUser.uid);
+    const mySnap = await fb.getDoc(myRef);
+    const myData = mySnap.data() || {};
+    const friends = myData.friends || [];
+    if (friends.includes(found.uid)) { toast('Ya es tu amigo', 'bad'); return; }
+    friends.push(found.uid);
+    await fb.setDoc(myRef, { ...myData, friends }, { merge: true });
+    toast(`✅ ${found.name} añadido como amigo!`);
+    renderFriendLeaderboard();
+  } catch(e) {
+    toast('Error al añadir amigo', 'bad');
+  }
+}
+
+
+// Update social section when opened
+const _origShowSection = showSection;
+function showSection(id, btn) {
+  _origShowSection(id, btn);
+  if (id === 'cuentas') {
+    renderFriendLeaderboard();
+    document.getElementById('myInviteCode').textContent = S.inviteCode || '------';
+  }
+}
+
+function copyMyCode() {
+  const code = S.inviteCode || '';
+  navigator.clipboard?.writeText(code);
+  toast('📋 Código copiado!');
+}
+
+// Override init to not call itself on load (Firebase handles it)
+const _originalInit = init;
+
+// Start Firebase — this triggers onAuthStateChanged which calls init()
+initFirebase();
+</script>
+</body>
+</html>
