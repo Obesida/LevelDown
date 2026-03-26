@@ -52,20 +52,20 @@
   /* ── HEADER ── */
   header {
     position: sticky; top: 0; z-index: 100;
-    background: rgba(13,10,0,0.94);
+    background: rgba(13,10,0,0.96);
     backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--border);
-    padding: 0 20px;
+    padding: 0 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    height: 58px;
-    gap: 12px;
+    height: 54px;
+    gap: 8px;
   }
 
   .logo {
     font-family: 'Bebas Neue', sans-serif;
-    font-size: 26px;
+    font-size: 22px;
     letter-spacing: 3px;
     background: linear-gradient(90deg, #ff6b00, #c084fc);
     -webkit-background-clip: text;
@@ -73,34 +73,78 @@
     flex-shrink: 0;
   }
 
-  nav { display: flex; gap: 3px; flex-wrap: wrap; }
+  /* Desktop nav hidden on mobile */
+  nav { display: flex; gap: 3px; flex-wrap: nowrap; }
 
   nav button {
     background: none;
     border: 1px solid transparent;
     color: var(--text-secondary);
     font-family: 'Nunito', sans-serif;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 700;
-    padding: 5px 12px;
+    padding: 5px 10px;
     border-radius: var(--radius-sm);
     cursor: pointer;
     transition: all 0.2s;
+    white-space: nowrap;
   }
 
   nav button:hover { color: var(--text-primary); background: var(--bg-hover); border-color: var(--border-bright); }
   nav button.active { color: var(--accent); background: rgba(255,107,0,0.1); border-color: rgba(255,107,0,0.35); }
 
   .np-counter {
-    display: flex; align-items: center; gap: 6px;
+    display: flex; align-items: center; gap: 4px;
     background: rgba(255,107,0,0.1);
     border: 1px solid rgba(255,107,0,0.3);
-    padding: 5px 12px; border-radius: 20px;
+    padding: 4px 10px; border-radius: 20px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 13px; font-weight: 600;
+    font-size: 12px; font-weight: 600;
     color: var(--accent);
     flex-shrink: 0;
+    white-space: nowrap;
   }
+
+  /* ── BOTTOM NAV (mobile only) ── */
+  .bottom-nav {
+    display: none;
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(13,10,0,0.97);
+    backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    z-index: 100;
+    padding: 6px 0 env(safe-area-inset-bottom, 6px);
+  }
+
+  .bottom-nav-inner {
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+  }
+
+  .bottom-nav button {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-family: 'Nunito', sans-serif;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 6px 4px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    transition: color 0.2s;
+    min-width: 48px;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+  }
+
+  .bottom-nav button .bn-icon { font-size: 20px; line-height: 1; }
+  .bottom-nav button:hover { color: var(--text-secondary); }
+  .bottom-nav button.active { color: var(--accent); }
 
   /* ── LAYOUT ── */
   main {
@@ -584,8 +628,17 @@
     .stats-grid { grid-template-columns: repeat(3,1fr); }
     .two-col { grid-template-columns: 1fr; }
     .skill-grid { grid-template-columns: repeat(2,1fr); }
-    nav button { padding: 5px 8px; font-size: 12px; }
     .task-add-form { grid-template-columns: 1fr 1fr; }
+    /* Hide desktop nav, show bottom nav */
+    nav { display: none !important; }
+    .bottom-nav { display: block; }
+    main { padding-bottom: 80px; }
+    /* Player card mobile */
+    .player-card { grid-template-columns: 1fr; }
+    .avatar-wrap { margin: 0 auto; }
+    .shop-grid { grid-template-columns: repeat(2,1fr); }
+    .earn-grid { grid-template-columns: 1fr; }
+    .logo { font-size: 18px; }
   }
 </style>
 <!-- Firebase SDK -->
@@ -660,6 +713,30 @@
     </div>
   </div>
 </header>
+
+<!-- Bottom Nav (mobile) -->
+<div class="bottom-nav">
+  <div class="bottom-nav-inner">
+    <button class="active" id="bn-inicio" onclick="showSectionMobile('inicio',this)">
+      <span class="bn-icon">🛋️</span>Inicio
+    </button>
+    <button id="bn-habitos" onclick="showSectionMobile('habitos',this)">
+      <span class="bn-icon">😴</span>Hábitos
+    </button>
+    <button id="bn-stats" onclick="showSectionMobile('stats',this)">
+      <span class="bn-icon">📊</span>Stats
+    </button>
+    <button id="bn-lista" onclick="showSectionMobile('lista',this)">
+      <span class="bn-icon">🛒</span>Lista
+    </button>
+    <button id="bn-tienda" onclick="showSectionMobile('tienda',this)">
+      <span class="bn-icon">🛍</span>Bazar
+    </button>
+    <button id="bn-cuentas" onclick="showSectionMobile('cuentas',this)">
+      <span class="bn-icon">👥</span>Social
+    </button>
+  </div>
+</div>
 
 <main>
 
@@ -977,10 +1054,13 @@ function showSection(id, btn) {
   btn.classList.add('active');
   if (id === 'stats') renderStats();
   if (id === 'tienda') renderShop();
-  if (id === 'cuentas') {
-    renderFriendLeaderboard();
-    document.getElementById('myInviteCode').textContent = S.inviteCode || '------';
-  }
+  if (id === 'cuentas') onOpenSocial();
+}
+
+function onOpenSocial() {
+  const el = document.getElementById('myInviteCode');
+  if (el) el.textContent = S.inviteCode || '------';
+  if (typeof renderFriendLeaderboard === 'function') renderFriendLeaderboard();
 }
 
 function showTab(id, btn) {
@@ -1590,6 +1670,35 @@ function init() {
   updatePomDisplay();
 }
 
+
+
+// ════════════════════════════════
+//  MOBILE NAV SYNC
+// ════════════════════════════════
+function showSectionMobile(id, btn) {
+  // Call main showSection with a dummy btn reference
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  btn.classList.add('active');
+  // Also sync desktop nav
+  const desktopBtn = document.querySelector(`nav button[onclick*="'${id}'"]`);
+  if (desktopBtn) desktopBtn.classList.add('active');
+  if (id === 'stats') renderStats();
+  if (id === 'tienda') renderShop();
+  if (id === 'cuentas') onOpenSocial();
+}
+
+// Override showSection to also sync bottom nav
+const _showSectionOrig = showSection;
+showSection = function(id, btn) {
+  _showSectionOrig(id, btn);
+  // Sync bottom nav
+  document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+  const mobileBtn = document.getElementById('bn-' + id);
+  if (mobileBtn) mobileBtn.classList.add('active');
+}
 
 // ════════════════════════════════
 //  FIREBASE AUTH & SYNC
