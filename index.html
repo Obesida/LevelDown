@@ -977,6 +977,10 @@ function showSection(id, btn) {
   btn.classList.add('active');
   if (id === 'stats') renderStats();
   if (id === 'tienda') renderShop();
+  if (id === 'cuentas') {
+    renderFriendLeaderboard();
+    document.getElementById('myInviteCode').textContent = S.inviteCode || '------';
+  }
 }
 
 function showTab(id, btn) {
@@ -1812,15 +1816,7 @@ async function addFriendByCode() {
 }
 
 
-// Update social section when opened
-const _origShowSection = showSection;
-function showSection(id, btn) {
-  _origShowSection(id, btn);
-  if (id === 'cuentas') {
-    renderFriendLeaderboard();
-    document.getElementById('myInviteCode').textContent = S.inviteCode || '------';
-  }
-}
+
 
 function copyMyCode() {
   const code = S.inviteCode || '';
